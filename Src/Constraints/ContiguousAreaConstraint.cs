@@ -25,7 +25,7 @@ namespace PuzzleSolvers
         public int[] Values { get; private set; } = values ?? throw new ArgumentNullException(nameof(values));
 
         private static string __debugStr(SolverState state, int width, int height, int[] highlight = null) =>
-            Enumerable.Range(0, width * height).Select(i => (highlight != null && highlight.Contains(i) ? "[{0}]" : " {0} ").Fmt(state[i] is int v ? "·■"[v] : '?')).Split(width).Select(row => row.JoinString()).JoinString("\n");
+            Enumerable.Range(0, width * height).Select(i => (highlight != null && highlight.Contains(i) ? "[{0}]" : " {0} ").Fmt(state[i] is int v ? "·■"[v] : '?')).Chunk(width).Select(row => row.JoinString()).JoinString("\n");
 
         /// <inheritdoc/>
         public override ConstraintResult Process(SolverState state)

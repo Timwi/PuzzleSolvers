@@ -17,6 +17,8 @@ namespace PuzzleSolvers
         /// <param name="clues">
         ///     Clues (number of edges that are part of the loop). May be <c>null</c>, in which case all possible Slitherlinks
         ///     of the specified size are generated.</param>
+        /// <param name="givens">
+        ///     For each cell, may mandate that the cell must be inside of the loop (<c>true</c>) or outside (<c>false</c>).</param>
         /// <param name="randomizer">
         ///     Permits the results to be randomized.</param>
         /// <param name="minNumLoops">
@@ -25,12 +27,19 @@ namespace PuzzleSolvers
         ///     Maximum number of loops allowed in the solution.</param>
         /// <returns>
         ///     A boolean array for each solution. The array specifies which cells are inside of the loop.</returns>
-        public static IEnumerable<bool[]> Solve(int width, int height, int?[] clues = null, Random randomizer = null, int minNumLoops = 1, int maxNumLoops = 1) =>
-            minNumLoops > maxNumLoops
-                ? throw new ArgumentException("‘minNumLoops must be less than or equal to ‘maxNumLoops’.", nameof(maxNumLoops))
-                : slitherlinkRecurse(width, height, clues, new bool?[width * height], [], 0, 0, randomizer, minNumLoops, maxNumLoops);
+        public static IEnumerable<bool[]> Solve(int width, int height, int?[] clues = null, bool?[] givens = null, Random randomizer = null, int minNumLoops = 1, int maxNumLoops = 1)
+        {
+            if (minNumLoops > maxNumLoops)
+                throw new ArgumentException("‘minNumLoops must be less than or equal to ‘maxNumLoops’.", nameof(maxNumLoops));
+            if (clues != null && clues.Length != width * height)
+                throw new ArgumentException("‘clues’ must be either null or have a length of width×height.", nameof(clues));
+            if (givens != null && givens.Length != width * height)
+                throw new ArgumentException("‘givens’ must be either null or have a length of width×height.", nameof(givens));
 
-        private static IEnumerable<bool[]> slitherlinkRecurse(int w, int h, int?[] clues, bool?[] sofar, List<(int ix1, int ix2)> segments, int closedLoops, int depth, Random randomizer, int minNumLoops, int maxNumLoops)
+            return slitherlinkRecurse(width, height, clues, new bool?[width * height], givens, [], 0, 0, randomizer, minNumLoops, maxNumLoops);
+        }
+
+        private static IEnumerable<bool[]> slitherlinkRecurse(int w, int h, int?[] clues, bool?[] sofar, bool?[] givens, List<(int ix1, int ix2)> segments, int closedLoops, int depth, Random randomizer, int minNumLoops, int maxNumLoops)
         {
             void addLine(int ix1, int ix2)
             {
@@ -134,7 +143,7 @@ namespace PuzzleSolvers
                 var y = i / w;
                 if (x == 0 || y == 0)
                     continue;
-                if (sofar[i] != null && sofar[i - 1] != null && sofar[i - w] != null && sofar[i - w - 1] != null && sofar[i - w - 1].Value == sofar[i].Value && sofar[i - w].Value != sofar[i].Value && sofar[i - 1].Value != sofar[i].Value)
+                if (sofar[i] is { } br && sofar[i - w - 1] is { } tl && tl == br && sofar[i - w] is { } tr && tr != br && sofar[i - 1] is { } bl && bl != br)
                     yield break;
             }
 
@@ -147,19 +156,28 @@ namespace PuzzleSolvers
             if (firstNullIx == -1 || closedLoops > maxNumLoops || (closedLoops >= maxNumLoops && segments.Count > 0))
                 yield break;
 
-            var ofs = randomizer != null && randomizer.Next(0, 2) != 0;
-            var oldSofar = sofar.ToArray();
-            var oldClosedLoops = closedLoops;
-            var oldSegments = segments.ToList();
-            setPixel(firstNullIx, ofs);
-            foreach (var solution in slitherlinkRecurse(w, h, clues, sofar, segments, closedLoops, depth + 1, randomizer, minNumLoops, maxNumLoops))
-                yield return solution;
-            sofar = oldSofar;
-            closedLoops = oldClosedLoops;
-            segments = oldSegments;
-            setPixel(firstNullIx, !ofs);
-            foreach (var solution in slitherlinkRecurse(w, h, clues, sofar, segments, closedLoops, depth + 1, randomizer, minNumLoops, maxNumLoops))
-                yield return solution;
+            if (givens != null && givens[firstNullIx] is { } given)
+            {
+                setPixel(firstNullIx, given);
+                foreach (var solution in slitherlinkRecurse(w, h, clues, sofar, givens, segments, closedLoops, depth + 1, randomizer, minNumLoops, maxNumLoops))
+                    yield return solution;
+            }
+            else
+            {
+                var ofs = randomizer != null && randomizer.Next(0, 2) != 0;
+                var oldSofar = sofar.ToArray();
+                var oldClosedLoops = closedLoops;
+                var oldSegments = segments.ToList();
+                setPixel(firstNullIx, ofs);
+                foreach (var solution in slitherlinkRecurse(w, h, clues, sofar, givens, segments, closedLoops, depth + 1, randomizer, minNumLoops, maxNumLoops))
+                    yield return solution;
+                sofar = oldSofar;
+                closedLoops = oldClosedLoops;
+                segments = oldSegments;
+                setPixel(firstNullIx, !ofs);
+                foreach (var solution in slitherlinkRecurse(w, h, clues, sofar, givens, segments, closedLoops, depth + 1, randomizer, minNumLoops, maxNumLoops))
+                    yield return solution;
+            }
         }
 
         /// <summary>

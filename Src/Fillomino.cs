@@ -97,7 +97,7 @@ namespace PuzzleSolvers
                         foreach (var polyomino in polysSoFar)
                         {
                             Console.WriteLine(polyomino.JoinString(", "));
-                            ConsoleUtil.WriteLine(Enumerable.Range(0, w * h).Select(cell => { var poly = polysSoFar.FirstOrDefault(p => p.Contains(cell)); return poly == null ? "??" : (polyomino.Contains(cell) ? "██" : "▒▒").Color((ConsoleColor) (poly.Length)); }).Split(w).Select(row => row.JoinColoredString()).JoinColoredString("\n"));
+                            ConsoleUtil.WriteLine(Enumerable.Range(0, w * h).Select(cell => { var poly = polysSoFar.FirstOrDefault(p => p.Contains(cell)); return poly == null ? "??" : (polyomino.Contains(cell) ? "██" : "▒▒").Color((ConsoleColor) (poly.Length)); }).Chunk(w).Select(row => row.JoinColoredString()).JoinColoredString("\n"));
                             Console.WriteLine();
                         }
                         Debugger.Break();
@@ -122,7 +122,7 @@ namespace PuzzleSolvers
                             {
                                 var poly = polysSoFar.SingleOrDefault(p => p.Contains(cell));
                                 return poly == null ? "??" : (polyomino.Contains(cell) ? "██" : "▒▒").Color((ConsoleColor) (poly.Length));
-                            }).Split(w).Select(row => row.JoinColoredString()).JoinColoredString("\n"));
+                            }).Chunk(w).Select(row => row.JoinColoredString()).JoinColoredString("\n"));
                             Console.WriteLine();
                         }
                         Console.WriteLine(polysSoFar.Sum(p => p.Length));

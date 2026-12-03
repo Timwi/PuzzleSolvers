@@ -69,7 +69,7 @@ namespace PuzzleSolvers
                 var firstConstraint = Constraints.FirstOrDefault(c => c.AffectedCells != null && c.AffectedCells.Contains(ix) && ConstraintColors.ContainsKey(c));
                 var (foreground, background) = firstConstraint == null ? default : ConstraintColors.Get(firstConstraint, default);
                 return getName(val, ix).PadLeft(digits).Color(val == null ? ConsoleColor.DarkGray : foreground, background);
-            }).Split(rWidth).Select(row => row.JoinColoredString()).JoinColoredString("\n");
+            }).Chunk(rWidth).Select(row => row.JoinColoredString()).JoinColoredString("\n");
         }
 
         /// <summary>
@@ -525,6 +525,6 @@ namespace PuzzleSolvers
 
         private string __debug_string(SolverStateImplBase state, int width, string chars = null) =>
             Enumerable.Range(0, state.GridSize).Select(ix => state[ix] == null ? "?" : chars == null ? state[ix].Value.ToString() : chars[state[ix].Value].ToString())
-                .Split(width).Select(row => row.JoinString(" ")).JoinString("\n");
+                .Chunk(width).Select(row => row.JoinString(" ")).JoinString("\n");
     }
 }
