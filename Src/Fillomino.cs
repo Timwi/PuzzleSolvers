@@ -5,7 +5,6 @@ using System.Linq;
 using RT.Util;
 using RT.Util.Consoles;
 using RT.Util.ExtensionMethods;
-using RT.Util.ExtensionMethods.Obsolete;
 
 namespace PuzzleSolvers
 {
