@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using RT.Util.ExtensionMethods;
 
 namespace PuzzleSolvers;
 
@@ -38,6 +40,36 @@ public static class PuzzleUtil
     public static string AsCoordinate(this int cell, int gridWidth = 9) => $"{(char) ('A' + cell % gridWidth)}{cell / gridWidth + 1}";
 
     /// <summary>
+    ///     Generates all increasing sequences of <paramref name="numDigits"/> digits, each between <paramref
+    ///     name="minValue"/> and <paramref name="maxValue"/>.</summary>
+    /// <param name="minValue">
+    ///     Minimum value to use.</param>
+    /// <param name="maxValue">
+    ///     Maximum value to use.</param>
+    /// <param name="numDigits">
+    ///     Number of digits in each combination.</param>
+    /// <param name="allowDuplicates">
+    ///     If <c>true</c>, duplicated digits are allowed.</param>
+    public static IEnumerable<int[]> UnorderedCombinations(int minValue, int maxValue, int numDigits, bool allowDuplicates = false)
+    {
+        IEnumerable<int[]> recurse(int[] sofar, int ix)
+        {
+            if (ix == numDigits)
+            {
+                yield return sofar.ToArray();
+                yield break;
+            }
+            for (var value = ix == 0 ? minValue : allowDuplicates ? sofar[ix - 1] : sofar[ix - 1] + 1; value <= maxValue; value++)
+            {
+                sofar[ix] = value;
+                foreach (var combination in recurse(sofar, ix + 1))
+                    yield return combination;
+            }
+        }
+        return recurse(new int[numDigits], 0);
+    }
+
+    /// <summary>
     ///     Generates all combinations of <paramref name="numDigits"/> digits, each between <paramref name="minValue"/> and
     ///     <paramref name="maxValue"/>.</summary>
     /// <param name="minValue">
@@ -57,16 +89,79 @@ public static class PuzzleUtil
                 yield return sofar.ToArray();
                 yield break;
             }
-            for (var v = minValue; v <= maxValue; v++)
-                if (allowDuplicates || !sofar.Take(ix).Contains(v))
+            for (var value = minValue; value <= maxValue; value++)
+                if (allowDuplicates || !sofar.Take(ix).Contains(value))
                 {
-                    sofar[ix] = v;
-                    foreach (var s in recurse(sofar, ix + 1))
-                        yield return s;
+                    sofar[ix] = value;
+                    foreach (var combination in recurse(sofar, ix + 1))
+                        yield return combination;
                 }
         }
         return recurse(new int[numDigits], 0);
     }
+
+    /// <summary>
+    ///     Generates all combinations of <paramref name="numDigits"/> digits, each between <paramref name="minValue"/> and
+    ///     <paramref name="maxValue"/>, such that digits at indexes shared by any of the <paramref name="uniquenessRanges"/>
+    ///     are different..</summary>
+    /// <param name="minValue">
+    ///     Minimum value to use.</param>
+    /// <param name="maxValue">
+    ///     Maximum value to use.</param>
+    /// <param name="numDigits">
+    ///     Number of digits in each combination.</param>
+    /// <param name="uniquenessRanges">
+    ///     Sets of indexes into the combinations returned that must have differing values. For example, if only the set [0,
+    ///     1] is passed in, the first two digits are different but the rest of the digits can have repeats.</param>
+    public static IEnumerable<int[]> Combinations(int minValue, int maxValue, int numDigits, params int[][] uniquenessRanges)
+    {
+        if (uniquenessRanges == null)
+            return Combinations(minValue, maxValue, numDigits, allowDuplicates: true);
+        IEnumerable<int[]> recurse(int[] sofar, int ix)
+        {
+            if (ix == numDigits)
+            {
+                yield return sofar.ToArray();
+                yield break;
+            }
+            var rejectedValues = new bool[maxValue - minValue + 1];
+            var applicableRanges = uniquenessRanges.Where(ur => ur.Contains(ix)).ToArray();
+            if (applicableRanges.Length > 0)
+                for (var i = 0; i < ix; i++)
+                    if (!rejectedValues[sofar[i] - minValue] && applicableRanges.Any(ur => ur.Contains(i)))
+                        rejectedValues[sofar[i] - minValue] = true;
+            for (var value = minValue; value <= maxValue; value++)
+                if (!rejectedValues[value - minValue])
+                {
+                    sofar[ix] = value;
+                    foreach (var combination in recurse(sofar, ix + 1))
+                        yield return combination;
+                }
+        }
+        return recurse(new int[numDigits], 0);
+    }
+
+    /// <summary>
+    ///     Generates all combinations of digits that can be placed in a given set of <paramref name="cells"/>, each between
+    ///     <paramref name="minValue"/> and <paramref name="maxValue"/>, such that digits in cells shared by any of the
+    ///     <paramref name="uniquenessAreas"/> are different..</summary>
+    /// <param name="minValue">
+    ///     Minimum value to use.</param>
+    /// <param name="maxValue">
+    ///     Maximum value to use.</param>
+    /// <param name="cells">
+    ///     Indexes that idenfity cells in your puzzle that can receive the digits generated.</param>
+    /// <param name="uniquenessAreas">
+    ///     Sets of cells that must have differing values. For example, if <paramref name="cells"/> is <c>[0, 10, 20, 30, 40,
+    ///     50, 60, 70, 80]</c> (representing the main diagonal in a Sudoku grid), you would pass in the sets <c>[0, 10,
+    ///     20]</c>, <c>[30, 40, 50]</c> and <c>[60, 70, 80]</c> to represent the cells in each Sudoku 3×3 box. <paramref
+    ///     name="uniquenessAreas"/> may have cells in them not mentioned in <paramref name="cells"/>; those will simply be
+    ///     ignored.</param>
+    public static IEnumerable<int[]> Combinations(int minValue, int maxValue, int[] cells, params int[][] uniquenessAreas) =>
+        Combinations(minValue, maxValue, cells.Length, uniquenessRanges: uniquenessAreas
+            .Select(area => area.Select(cell => cells.IndexOf(cell)).Where(i => i != -1).ToArray())
+            .Where(area => area.Length > 1)
+            .ToArray());
 
     /// <summary>
     ///     Returns the set of cells adjacent to the specified cell (including diagonals).</summary>
