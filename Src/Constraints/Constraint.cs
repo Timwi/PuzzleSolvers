@@ -67,8 +67,8 @@ public abstract class Constraint(IEnumerable<int> affectedCells)
             var colr = m.Groups["colr"].Success ? m.Groups["colr"].Value[0] - 'A' : col;
             var row = int.Parse(m.Groups["row"].Value) - 1;
             var rowr = m.Groups["rowr"].Success ? int.Parse(m.Groups["rowr"].Value) - 1 : row;
-            for (var c = col; c <= colr; c++)
-                for (var r = row; r <= rowr; r++)
+            for (var r = row; r <= rowr; r++)
+                for (var c = col; c <= colr; c++)
                     yield return c + gridWidth * r;
         }
     }
